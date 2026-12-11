@@ -10,6 +10,7 @@
  * ここでは見られない。SKILL.md の手順どおり Figma MCP と Linear MCP で確かめる。
  *
  * exit 0 = 何も見つからない / 3 = 見つかった（作り始める前に中身を読む）
+ * / 4 = 探せなかった置き場がある（rg が無い・fetch できないなど。見つからないとは言えないので、手で確かめる）
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -25,6 +26,8 @@ const profile = loadProfile(profileId);
 const ew = profile.existingWork ?? {};
 const terms = [issue, ...words];
 let hits = 0;
+// 探せなかった置き場。黙って「見つからない」にしない（BS-8296 の二重作業を防ぐための確認なので）
+const unsearched: string[] = [];
 
 // ---------------------------------------------------------------- 社内メモ
 for (const dir of ew.notesDirs ?? []) {
@@ -37,8 +40,12 @@ for (const dir of ew.notesDirs ?? []) {
   const run = (args: string[]): string[] => {
     try {
       return execFileSync("rg", args, { encoding: "utf8" }).split("\n").filter(Boolean);
-    } catch {
-      return []; // rg は 1 件も無いと exit 1
+    } catch (e) {
+      if ((e as { status?: number }).status === 1) return []; // rg は 1 件も無いと exit 1
+      const why = (e as { code?: string }).code === "ENOENT" ? "rg が入っていない" : String((e as Error).message ?? e).split("\n")[0];
+      console.log(`WARN     社内メモ ${dir} を rg で探せなかった（${why}）`);
+      unsearched.push(`社内メモ ${dir}（rg）`);
+      return [];
     }
   };
   const byKey = new Set([
@@ -66,8 +73,19 @@ for (const dir of ew.notesDirs ?? []) {
       /* 1 件も無い */
     }
     for (const f of [...remote, ...grep]) byKey.add(join(top, f));
-  } catch {
-    /* git でない・fetch できない: 手元だけ */
+  } catch (e) {
+    // git でない置き場は手元だけで足りる。git なのに fetch・ls-tree が失敗したときは、origin を探せていない
+    let isGit = false;
+    try {
+      execFileSync("git", ["-C", abs, "rev-parse", "--show-toplevel"], { stdio: "ignore" });
+      isGit = true;
+    } catch {
+      /* git でない */
+    }
+    if (isGit) {
+      console.log(`WARN     社内メモ ${dir} の origin を探せなかった（${String((e as Error).message ?? e).split("\n")[0]}）。手元の checkout だけを探した`);
+      unsearched.push(`社内メモ ${dir} の origin（オフライン・origin/HEAD が無いなど）`);
+    }
   }
   const byWords = words.length
     ? run(["-l", "--glob", "*.md", ...words.flatMap((w) => ["-e", w]), abs]).filter((f) => !byKey.has(f))
@@ -112,5 +130,10 @@ console.log(`  - イシューのコメント・関連イシュー: Linear の ge
 if (hits) {
   console.log(`\n${hits} 件見つかった。作り始める前に中身を読み、作り直すか・それに合わせるかを決める`);
   process.exit(3);
+}
+if (unsearched.length) {
+  console.log(`\n探せなかった置き場がある: ${unsearched.join(" / ")}`);
+  console.log("見つからなかったとは言えない。直してから回し直すか、手で確かめてから作り始める");
+  process.exit(4);
 }
 console.log("\n機械で探せる範囲では見つからなかった");

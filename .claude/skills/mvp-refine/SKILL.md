@@ -97,7 +97,7 @@ baseline が `FRESH` であることを先に確かめる（上の 0）。要望
 pnpm exec tsx .claude/skills/mvp-refine/scripts/existing-work.ts <profileId> <イシュー> [言葉 ...]
 ```
 
-- 社内メモ（手元と **origin の最新**の両方）と、Figma の画面インデックスの draft を探す。exit 3 は見つかった
+- 社内メモ（手元と **origin の最新**の両方）と、Figma の画面インデックスの draft を探す。exit 3 は見つかった。exit 4 は探せなかった置き場がある（rg が無い・オフラインなど）ので、直して回し直すか手で確かめる
 - スクリプトで見られないものは MCP で確かめる:
   - **Figma のページ名**: `get_metadata`（nodeId なし）でページ一覧を取り、イシューのキー・機能名を含むページを探す（インデックスに載る前の新しい draft のページはここでしか見つからない）
   - **イシューのコメント・関連イシュー**: Linear の `get_issue`（`includeRelations`）と `list_comments`。親・子のイシューも見る
@@ -112,7 +112,7 @@ pnpm exec tsx .claude/skills/mvp-refine/scripts/request-init.ts <profileId> <イ
 1. `project.json` の要約を書く（誰が・何のために・どこを変えるか）
 2. `artifacts/navigation.json` を直す。**変わる画面と新しい画面だけを残す**（新しい画面を足し、関係の無い既存の画面は消す。入口になる既存の画面は残して「何を足すか」だけを仕様に書く）。`screenType: "list"` の画面には「◯◯詳細」が自動で足される。詳細が要らない一覧は `other` にする
 3. 仕様の元を集める: イシュー本文、要件定義・基本設計（Notion）、課題管理表、2-0 で見つけた draft・メモ、baseline の `artifacts/wireframe.json`（既存の画面の作り）と Figma の master（見た目）
-4. `spec/_common.md`（全画面に効く指示）と `spec/<画面名>.md`（画面ごと）を書く。書き方:
+4. `spec/_common.md`（全画面に効く指示）と `spec/<画面名>.md`（画面ごと。画面名の `/` `:` などファイル名に使えない文字は `_` に置き換える。例: 「設定 / 通知」→ `spec/設定 _ 通知.md`）を書く。書き方:
    - 列・項目・ボタン・ダイアログ・文言を**具体的に**並べる。モックデータの行も書く（架空の名前）
    - **決まっていないものは推測で決めず「（案）」の印**を指定する
    - 作らないもの（取りやめた機能など）も書く。書かないと mvp-screen が発明する

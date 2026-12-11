@@ -35,12 +35,15 @@ const plan = JSON.parse(readFileSync(join(dir, "prototype/plan.json"), "utf8")) 
   screens: { index: number; label: string; regenerate: boolean }[];
 };
 
+// 画面名に「/」などファイル名に使えない文字があると spec/ の下にディレクトリができてしまうので、_ に置き換えた名前で探す
+const specName = (label: string) => `${label.replace(/[\/\\:*?"<>|]/g, "_").trim()}.md`;
+
 const common = existsSync(join(dir, "spec/_common.md")) ? readFileSync(join(dir, "spec/_common.md"), "utf8") : "";
 const missing: string[] = [];
 for (const s of plan.screens.filter((x) => x.regenerate)) {
-  const f = join(dir, "spec", `${s.label}.md`);
+  const f = join(dir, "spec", specName(s.label));
   if (!existsSync(f)) {
-    missing.push(s.label);
+    missing.push(`${s.label}（spec/${specName(s.label)}）`);
     continue;
   }
   appendFileSync(join(dir, "prototype/prompts", `${s.index}.md`), `${common}\n${readFileSync(f, "utf8")}`);
@@ -48,7 +51,7 @@ for (const s of plan.screens.filter((x) => x.regenerate)) {
 
 console.log(out.split("\n").filter((l) => /^(画面|  (生成|再利用))/.test(l)).join("\n"));
 if (missing.length) {
-  console.log(`\nINVALID  仕様（spec/<画面名>.md）の無い画面: ${missing.join(" / ")}`);
+  console.log(`\nINVALID  仕様の無い画面（画面名の / などは _ に置き換えたファイル名）: ${missing.join(" / ")}`);
   console.log("  → 書いてから再実行する（プロンプトは作り直される）");
   process.exit(1);
 }

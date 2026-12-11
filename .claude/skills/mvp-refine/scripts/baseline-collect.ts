@@ -13,7 +13,7 @@
  *
  * AI が読む部分（ナビ・ワイヤー）はこのあと SKILL.md の手順でエージェントが行う。
  */
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { dataModelSchema } from "../../../../src/lib/ai/schemas";
 import { themeSchema } from "../../../../src/lib/prototype-ds/theme-spec";
@@ -32,6 +32,11 @@ if (!profileId || !Number.isFinite(BATCH) || BATCH < 1) {
 const profile = loadProfile(profileId);
 const repo = profile.repoAbs;
 const out = baselineDir(profile.id);
+// 取り直すときは、前回の指示・エージェントの出力・まとめた結果を消してから作る。
+// 残すと、ページが減ったときに古い batch が残って merge が「batch が足りない」で落ちたり、
+// 消えたページの画面が黙って混ざったりする
+for (const d of ["prompts", "parts"]) rmSync(join(out, d), { recursive: true, force: true });
+for (const f of ["artifacts/navigation.json", "artifacts/wireframe.json", "status.json"]) rmSync(join(out, f), { force: true });
 for (const d of ["artifacts", "prototype", "prompts", "parts"]) {
   mkdirSync(join(out, d), { recursive: true });
 }

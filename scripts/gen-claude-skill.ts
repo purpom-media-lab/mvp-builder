@@ -473,8 +473,10 @@ mkdirSync(WORKFLOWS_DIR, { recursive: true });
 resetDir(SCHEMA_DIR); // 親の REF_DIR もここで作られる
 
 // 既存の mvp-*.md は一旦削除（工程名の変更で孤児が残るのを防ぐ）。
+// ただし手で書いたエージェント（mvp-refine の mvp-baseline-*）はこの生成器が作らないので消さない
+const HAND_WRITTEN_AGENTS = /^mvp-baseline-.*\.md$/;
 for (const f of readdirSync(AGENTS_DIR)) {
-  if (/^mvp-.*\.md$/.test(f)) rmSync(join(AGENTS_DIR, f));
+  if (/^mvp-.*\.md$/.test(f) && !HAND_WRITTEN_AGENTS.test(f)) rmSync(join(AGENTS_DIR, f));
 }
 
 for (const step of STEP_ORDER) {

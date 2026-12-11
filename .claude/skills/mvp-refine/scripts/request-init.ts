@@ -73,5 +73,5 @@ console.log(wrote.length ? `作った: ${wrote.join(" / ")}` : "既にあるの�
 console.log("\n次:");
 console.log("  1. project.json の要約を書く");
 console.log("  2. artifacts/navigation.json を直す（新しい画面を足す・変わらない画面は消す。一覧には「◯◯詳細」が自動で足される）");
-console.log("  3. spec/_common.md と、画面ごとの spec/<画面名>.md を書く");
+console.log("  3. spec/_common.md と、画面ごとの spec/<画面名>.md を書く（画面名の / などは _ に置き換える）");
 console.log(`  4. pnpm exec tsx .claude/skills/mvp-refine/scripts/request-proto.ts ${profile.id} ${issue}`);
